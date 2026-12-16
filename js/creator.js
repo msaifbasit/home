@@ -220,7 +220,7 @@ export function initCreator(CONFIG, { socialIcons = {}, reduceMotion = false } =
       </div>
       <figcaption class="yt-caption">
         <p class="yt-hint mono">Tap a video to play it with sound</p>
-        <a class="yt-watch mono" target="_blank" rel="noopener" href="https://www.youtube.com/@${esc(handle)}">Watch on YouTube ${ICONS.ext}</a>
+        <a class="yt-watch mono" target="_blank" rel="noopener" href="https://www.youtube.com/@${esc(handle)}">${ICONS.yt.replace("<svg ", '<svg class="yt-watch-logo" ')}Watch on YouTube ${ICONS.ext}</a>
       </figcaption>
     </figure>`;
 

@@ -624,17 +624,23 @@ mark.hl::after {
 
 .creator-topics { margin: 1.3rem 0 1.7rem; }
 .creator-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
+/* YouTube actions wear YouTube's own red, so they read as YouTube at a
+   glance: white text, and the logo in white with the play cut out */
+.creator { --yt-red: #ff0000; --yt-red-rgb: 255 0 0; --yt-red-dark: #d90000; }
 .btn-sub {
   position: relative;
   display: inline-flex; align-items: center; gap: 0.6rem;
+  background: var(--yt-red);
+  color: #fff;
 }
+.btn-sub:hover { box-shadow: 0 12px 30px rgb(var(--yt-red-rgb) / 0.4); background: var(--yt-red-dark); }
 .btn-sub-icon { display: grid; }
 .btn-sub-icon svg { width: 21px; height: 21px; fill: currentColor; }
 .btn-sub::after {
   content: "";
   position: absolute; inset: 0;
   border-radius: inherit;
-  border: 2px solid rgb(var(--accent-rgb) / 0.6);
+  border: 2px solid rgb(var(--yt-red-rgb) / 0.65);
   animation: subpulse 2.6s ease-out infinite;
   pointer-events: none;
 }
@@ -902,24 +908,23 @@ mark.hl::after {
   .yt-card.dim { transform: translateX(calc(var(--off) * var(--spread) * 1.02)) translateY(20px) rotate(calc(var(--off) * 8deg)) scale(0.8); }
 }
 
-/* Glowing pill so it reads as the obvious next step: a breathing amber
-   halo plus a light sweep across it every few seconds */
+/* Glowing YouTube-red pill so it reads as the obvious next step, with a
+   light sweeping across it every few seconds */
 .yt-watch {
   position: relative;
   overflow: hidden;
   flex: none;
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  padding: 0.4rem 0.85rem;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.42rem 0.9rem;
   border-radius: 999px;
-  border: 1px solid rgb(var(--accent-rgb) / 0.6);
-  background: rgb(var(--accent-rgb) / 0.12);
-  color: var(--accent);
+  border: 1px solid var(--yt-red);
+  background: var(--yt-red);
+  color: #fff;
   font-size: 0.76rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  text-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.65);
-  box-shadow: 0 0 18px rgb(var(--accent-rgb) / 0.5), inset 0 0 8px rgb(var(--accent-rgb) / 0.18);
+  box-shadow: 0 0 18px rgb(var(--yt-red-rgb) / 0.5);
   transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 .yt-watch::before {
@@ -931,12 +936,11 @@ mark.hl::after {
   pointer-events: none;
 }
 .yt-watch:hover {
-  background: var(--accent);
-  color: var(--bg);
-  text-shadow: none;
+  background: var(--yt-red-dark);
   transform: translateY(-2px);
 }
 .yt-watch svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.yt-watch .yt-watch-logo { width: 16px; height: 16px; fill: currentColor; stroke: none; }
 @keyframes watchsweep {
   0%, 55% { transform: translateX(-120%); }
   100%    { transform: translateX(120%); }
