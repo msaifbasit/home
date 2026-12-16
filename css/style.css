@@ -346,6 +346,12 @@ body {
   box-shadow: 0 10px 24px rgb(var(--accent-rgb) / 0.18);
 }
 .socials svg { width: 20px; height: 20px; fill: currentColor; }
+/* Seven icons fit on one line on phones instead of leaving one alone on a second row */
+@media (max-width: 420px) {
+  .socials { gap: 0.5rem; }
+  .socials a { width: 40px; height: 40px; border-radius: 11px; }
+  .socials svg { width: 18px; height: 18px; }
+}
 
 /* ---------- Sections ---------- */
 .section { padding: clamp(4.5rem, 10vh, 7.5rem) 0; position: relative; }

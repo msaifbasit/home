@@ -94,7 +94,7 @@ const CONFIG = {
     },
     subscribeLabel: "Drop a Subscribe",
     // Icon links shown beside the Subscribe button (keys from `socials`)
-    platforms: ["facebook", "instagram"],
+    platforms: ["facebook", "instagram", "twitter"],
   },
 
   /* ---------- Skills ----------
@@ -402,7 +402,7 @@ const CONFIG = {
 
   /* ---------- Social links ----------
      Supported icons: github, linkedin, scholar, medium, twitter,
-     facebook, instagram, youtube, email. Remove a line to hide it. */
+     facebook, instagram, youtube, email (twitter = X). Remove a line to hide it. */
   socials: [
     { icon: "github",    url: "https://github.com/msaifbasit" },
     { icon: "linkedin",  url: "https://www.linkedin.com/in/muhammad-saif-basit/" },
@@ -410,6 +410,7 @@ const CONFIG = {
     { icon: "youtube",   url: "https://www.youtube.com/@SaifMadeSimple" },
     { icon: "facebook",  url: "https://www.facebook.com/saifmadesimple" },
     { icon: "instagram", url: "https://www.instagram.com/saifmadesimple/" },
+    { icon: "twitter",   url: "https://x.com/saifmadesimple" },   // X
   ],
 
   /* ---------- Theme ----------

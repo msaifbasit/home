@@ -190,19 +190,19 @@ function makeEngine(kb) {
       return `I'm a small assistant that knows ${full}'s professional profile. Not him — he's better company, and he sleeps.`;
 
     /* Content creation: YouTube / Facebook / Instagram, Shorts, topics */
-    if (/\b(youtube|yt|channel|content|creator|videos?|shorts?|reels?|vlogs?|facebook|fb|instagram|insta|ig|social media|socials?|subscribe|subscribers?|followers?|influencer|made simple|life ?hacks?|tips|tricks|tutorials?)\b/.test(q)) {
+    if (/\b(youtube|yt|channel|content|creator|videos?|shorts?|reels?|vlogs?|facebook|fb|instagram|insta|ig|twitter|tweets?|social media|socials?|subscribe|subscribers?|followers?|influencer|made simple|life ?hacks?|tips|tricks|tutorials?)\b/.test(q)) {
       const cr = CONFIG.creator || {};
       const url = (k) => (CONFIG.socials || []).find((s) => s.icon === k)?.url;
       const NAMES = { youtube: "YouTube", facebook: "Facebook", instagram: "Instagram", github: "GitHub", linkedin: "LinkedIn", scholar: "Google Scholar", medium: "Medium", twitter: "X" };
       // "his socials" wants every profile; anything else, just the creator channels
       const keys = /\bsocials?\b|social media/.test(q)
         ? (CONFIG.socials || []).map((s) => s.icon)
-        : ["youtube", "facebook", "instagram"];
+        : ["youtube", "facebook", "instagram", "twitter"];
       const where = keys.filter((k) => url(k)).map((k) => `[${NAMES[k] || k}](${url(k)})`).join(" · ");
       // "under 60 seconds" — read from the site's own headline so the two never disagree
       const secs = (String(cr.title || "").match(/(\d+)\s*sec/i) || [])[1] || "60";
       if (/\bsocials?\b|social media|\blinks?\b/.test(q) && !/\b(content|creator|videos?|shorts?|make|makes)\b/.test(q))
-        return `You'll find him here: ${where}.\n\nOn YouTube, Facebook and Instagram he posts as **Saif Made Simple**: AI, data and tech news explained in **under ${secs} seconds**.`;
+        return `You'll find him here: ${where}.\n\nOn YouTube, Facebook, Instagram and X he posts as **Saif Made Simple**: AI, data and tech news explained in **under ${secs} seconds**.`;
       const topics = (cr.topics || ["AI", "Data", "Tech News", "Education", "PC Life Hacks", "Tips & Tricks"]).join(", ");
       return `Yes, he's a content creator too. As **Saif Made Simple** he makes short videos on ${topics}, each one explained in **under ${secs} seconds**. ` +
              "He does it because he likes sharing what he knows, keeping people updated on what's happening in the AI world and spreading education." +

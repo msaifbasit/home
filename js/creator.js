@@ -198,7 +198,7 @@ export function initCreator(CONFIG, { socialIcons = {}, reduceMotion = false } =
   const socials = Object.fromEntries((CONFIG.socials || []).map((s) => [s.icon, s.url]));
   const platforms = (c.platforms || [])
     .filter((k) => socials[k])
-    .map((k) => `<a href="${esc(socials[k])}" target="_blank" rel="noopener" aria-label="${esc(k)}">${socialIcons[k] || ""}</a>`)
+    .map((k) => `<a href="${esc(socials[k])}" target="_blank" rel="noopener" aria-label="${esc(k === "twitter" ? "X (Twitter)" : k[0].toUpperCase() + k.slice(1))}">${socialIcons[k] || ""}</a>`)
     .join("");
 
   root.innerHTML = `

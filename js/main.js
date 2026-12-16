@@ -7,9 +7,9 @@
 
 // ?v= is a cache-buster: bump it (here and in index.html) when you change these files
 // so returning visitors get the new version instead of a cached copy.
-import CONFIG from "../config.js?v=20261216";
-import { initChat } from "./chatbot.js?v=20261216";
-import { initCreator } from "./creator.js?v=20261216";
+import CONFIG from "../config.js?v=20261216b";
+import { initChat } from "./chatbot.js?v=20261216b";
+import { initCreator } from "./creator.js?v=20261216b";
 
 const $ = (sel) => document.querySelector(sel);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,13 +63,17 @@ const PROJECT_ICONS = {
 };
 const EXT_ICON = '<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 
+/* Names read out by screen readers for each social icon */
+const SOCIAL_NAMES = { github: "GitHub", linkedin: "LinkedIn", scholar: "Google Scholar", youtube: "YouTube",
+  facebook: "Facebook", instagram: "Instagram", twitter: "X (Twitter)", medium: "Medium", email: "Email" };
+
 /* ---------- Helpers ---------- */
 function socialLinks(container) {
   const el = $(container);
   el.innerHTML = CONFIG.socials
     .map(
       (s) =>
-        `<a href="${s.url}" target="_blank" rel="noopener" aria-label="${s.icon}">${SOCIAL_ICONS[s.icon] || SOCIAL_ICONS.email}</a>`
+        `<a href="${s.url}" target="_blank" rel="noopener" aria-label="${SOCIAL_NAMES[s.icon] || s.icon}">${SOCIAL_ICONS[s.icon] || SOCIAL_ICONS.email}</a>`
     )
     .join("");
 }
