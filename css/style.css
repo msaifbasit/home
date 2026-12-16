@@ -512,44 +512,36 @@ body {
   border-radius: calc(var(--radius) + 4px);
   isolation: isolate;   /* lets the highlight sit between card and text */
   /* sharp neon edge: a crisp 1px line, a tight glow, then a wide halo */
+  /* Steady, not animated: animating a glow on a card this big repaints
+     it every frame and made the cursor stutter here. The travelling
+     streak below supplies the motion. */
   box-shadow:
-    0 0 0 1px rgb(var(--accent-rgb) / 0.25),
-    0 0 18px rgb(var(--accent-rgb) / 0.28),
-    0 0 60px rgb(var(--accent-rgb) / 0.12);
-  animation: creator-pulse 3.2s ease-in-out infinite;
+    0 0 0 1px rgb(var(--accent-rgb) / 0.35),
+    0 0 22px rgb(var(--accent-rgb) / 0.34),
+    0 0 64px rgb(var(--accent-rgb) / 0.14);
 }
-@keyframes creator-pulse {
-  50% {
-    box-shadow:
-      0 0 0 1px rgb(var(--accent-rgb) / 0.45),
-      0 0 26px rgb(var(--accent-rgb) / 0.42),
-      0 0 90px rgb(var(--accent-rgb) / 0.18);
+/* A bright comet of light runs around the border: a short glowing streak
+   travelling along the card's edge. Only this small streak moves, so the
+   card itself is never repainted. Browsers that can't move along a shape
+   simply don't show it; the breathing glow stays either way. */
+.creator-ring { display: none; }
+@supports (offset-path: inset(0 round 8px)) {
+  .creator-ring {
+    display: block;
+    position: absolute; left: 0; top: 0;
+    z-index: 1;
+    width: 150px; height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb) / 0.8) 55%, #fff1c9 88%, var(--accent));
+    box-shadow: 0 0 10px 1px rgb(var(--accent-rgb) / 0.7);
+    offset-path: inset(-1px round calc(var(--radius) + 4px));
+    offset-rotate: auto;
+    animation: cr-run 6s linear infinite;
+    pointer-events: none;
   }
+  .creator-ring i { display: none; }
 }
-/* A bright comet of light that runs around the border, forever */
-@property --cr-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
-.creator::before {
-  content: "";
-  position: absolute;
-  inset: -3px -1px -1px;
-  border-radius: inherit;
-  padding: 2px;
-  background: conic-gradient(from var(--cr-angle),
-    transparent 0 68%,
-    rgb(var(--accent-rgb) / 0.6) 80%,
-    #fff1c9 86%,
-    var(--accent) 90%,
-    transparent 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-          mask-composite: exclude;
-  filter: drop-shadow(0 0 6px var(--accent));
-  animation: cr-spin 5s linear infinite;
-  pointer-events: none;
-  z-index: 1;
-}
-@keyframes cr-spin { to { --cr-angle: 360deg; } }
+@keyframes cr-run { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 .creator:empty { display: none; }
 /* Text on top in two columns (headline | story and buttons), with the
    fan of videos full width below it */
@@ -626,12 +618,13 @@ mark.hl::after {
   content: "";
   position: absolute; inset: 0;
   border-radius: inherit;
+  border: 2px solid rgb(var(--accent-rgb) / 0.6);
   animation: subpulse 2.6s ease-out infinite;
   pointer-events: none;
 }
 @keyframes subpulse {
-  0%       { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0.5); }
-  70%,100% { box-shadow: 0 0 0 14px rgb(var(--accent-rgb) / 0); }
+  0%       { transform: scale(1); opacity: 1; }
+  70%,100% { transform: scale(1.12, 1.45); opacity: 0; }
 }
 
 .creator-media { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; container-type: inline-size; overflow-x: clip; }
@@ -697,7 +690,6 @@ mark.hl::after {
   border-radius: 20px;
   overflow: hidden;
   background: linear-gradient(110deg, #111 30%, #1b1b1b 50%, #111 70%) 0 0 / 300% 100%;
-  animation: yt-shimmer 1.6s linear infinite;
   border: 1px solid var(--card-border);
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
   cursor: pointer;
@@ -710,7 +702,6 @@ mark.hl::after {
   box-shadow: 0 0 0 1px var(--accent), 0 0 44px rgb(var(--accent-rgb) / 0.45), 0 30px 60px rgba(0, 0, 0, 0.6);
 }
 .yt-frame.is-live { animation: none; background: #000; }
-@keyframes yt-shimmer { to { background-position: -150% 0; } }
 
 /* Our own sharp thumbnail. It covers the YouTube player until the video
    is really playing and again whenever it pauses, which is exactly when
@@ -753,9 +744,7 @@ mark.hl::after {
   white-space: nowrap;
   color: var(--accent);
   border: 1px solid rgb(var(--accent-rgb) / 0.45);
-  background: rgb(var(--bg-rgb) / 0.62);
-  -webkit-backdrop-filter: blur(6px);
-          backdrop-filter: blur(6px);
+  background: rgb(var(--bg-rgb) / 0.78);
   pointer-events: none;
 }
 .yt-dot {
@@ -764,7 +753,7 @@ mark.hl::after {
   background: var(--accent);
   animation: ytdot 1.8s ease-in-out infinite;
 }
-@keyframes ytdot { 50% { box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.25); } }
+@keyframes ytdot { 50% { opacity: 0.45; } }
 .yt-live {
   position: absolute; top: 40px; left: 10px;
   z-index: 3;
@@ -911,8 +900,7 @@ mark.hl::after {
   text-decoration: none;
   white-space: nowrap;
   text-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.65);
-  box-shadow: 0 0 14px rgb(var(--accent-rgb) / 0.35);
-  animation: watchglow 2.4s ease-in-out infinite;
+  box-shadow: 0 0 18px rgb(var(--accent-rgb) / 0.5), inset 0 0 8px rgb(var(--accent-rgb) / 0.18);
   transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 .yt-watch::before {
@@ -930,9 +918,6 @@ mark.hl::after {
   transform: translateY(-2px);
 }
 .yt-watch svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; }
-@keyframes watchglow {
-  50% { box-shadow: 0 0 24px rgb(var(--accent-rgb) / 0.65), inset 0 0 8px rgb(var(--accent-rgb) / 0.25); }
-}
 @keyframes watchsweep {
   0%, 55% { transform: translateX(-120%); }
   100%    { transform: translateX(120%); }
@@ -1442,9 +1427,9 @@ body.blob-cursor * { cursor: none; }
   .photo-frame, .photo-frame::before { animation: none; }
   .about-photo:hover .photo-frame::after { animation: none; }
   .sw-run, .btn-sub::after, .yt-dot, .yt-frame, .yt-watch, .yt-watch::before, .yt-eq i,
-  .creator, .creator::before { animation: none; }
+  .creator-ring { animation: none; }
   .section-mark circle { animation: none; opacity: 1; }
-  .creator::before { display: none; }   /* static glow only, no moving light */
+  .creator-ring { display: none; }   /* static glow only, no moving light */
   * { transition-duration: 0.01ms !important; }
 }
 

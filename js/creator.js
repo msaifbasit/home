@@ -200,6 +200,7 @@ export function initCreator(CONFIG, { socialIcons = {}, reduceMotion = false } =
     .join("");
 
   root.innerHTML = `
+    <span class="creator-ring" aria-hidden="true"></span>
     <div class="creator-copy">
       <p class="creator-eyebrow mono">${esc(c.eyebrow || "")}</p>
       <h3 class="creator-title">${rich(c.title || "")}</h3>
@@ -224,6 +225,7 @@ export function initCreator(CONFIG, { socialIcons = {}, reduceMotion = false } =
     </figure>`;
 
   wireSubscribe(root.querySelector("#creator-subscribe"), handle);
+
 
   const media = root.querySelector(".creator-media");
   loadVideos({ ...yt, handle }).then((videos) => {
