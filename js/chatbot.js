@@ -206,7 +206,7 @@ function makeEngine(kb) {
       const topics = (cr.topics || ["AI", "Data", "Tech News", "Education", "PC Life Hacks", "Tips & Tricks"]).join(", ");
       return `Yes, he's a content creator too. As **Saif Made Simple** he makes short videos on ${topics}, each one explained in **under ${secs} seconds**. ` +
              "He does it because he likes sharing what he knows, keeping people updated on what's happening in the AI world and spreading education." +
-             (where ? `\n\nFind him on ${where}. His ${/^most/i.test(cr.youtube?.pick || "") ? "most-viewed" : "latest"} video is playing in the About section, and a subscribe is always appreciated.` : "");
+             (where ? `\n\nFind him on ${where}. His latest and most-viewed videos are in the About section, and a subscribe is always appreciated.` : "");
     }
 
     /* Only the genuinely open-ended "who is he" — "tell me about his CV work"

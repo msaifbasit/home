@@ -74,9 +74,9 @@ Download PDF and the live document.
 
 The deploy also runs once a day. Each run, `scripts/fetch-youtube.mjs` checks
 the channel set in `config.js → creator.youtube` and writes
-`assets/youtube.json`, so the card picks up your newest upload by itself.
-Set `pick: "mostViewed"` there to feature your all-time most-viewed video
-instead.
+`assets/youtube.json`, so the card's stack of videos (your 2 newest uploads
+plus your most-viewed one, set by `latest` / `mostViewed` there) updates by
+itself, each with the sharpest thumbnail YouTube has.
 
 It works with no setup, using YouTube's public feeds. For an exact pick
 across every upload, add a YouTube Data API key as a repo secret named

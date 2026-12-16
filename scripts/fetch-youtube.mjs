@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /* ============================================================
-   fetch-youtube.mjs — picks the video for the About > creator
-   card and writes assets/youtube.json.
+   fetch-youtube.mjs — picks the videos for the About > creator
+   card's stack and writes assets/youtube.json.
 
-   Which video: config.js → creator.youtube.pick
-     "latest"      the newest upload (default)
-     "mostViewed"  the all-time most-viewed upload
+   Which videos: config.js → creator.youtube
+     latest: 2       the newest uploads
+     mostViewed: 1   + the all-time most-viewed one(s) not already in
+   For each it also finds the sharpest thumbnail YouTube has.
 
    Runs inside the GitHub Pages deploy (daily + on every push), so
    the site always shows the right video without anyone editing
@@ -49,21 +50,68 @@ async function settings() {
     channelId: process.env.YT_CHANNEL_ID || pick(block, /channelId:\s*"(UC[\w-]{22})"/),
     apiKey: process.env.YT_API_KEY || "",
     siteUrl: (process.env.SITE_URL || "").replace(/\/$/, ""),
-    // "latest" = newest upload, "mostViewed" = all-time most-viewed
-    pick: /^most/i.test(process.env.YT_PICK || pick(block, /pick:\s*"([^"]+)"/)) ? "mostViewed" : "latest",
+    // How many of each go into the stack on the About card
+    latest: Number(process.env.YT_LATEST ?? (pick(block, /latest:\s*(\d+)/) || 2)),
+    mostViewed: Number(process.env.YT_MOST_VIEWED ?? (pick(block, /mostViewed:\s*(\d+)/) || 1)),
   };
 }
 
-/* ---------- which video to feature ----------
-   latest: newest publish date. Videos read only from the channel tabs
-   carry no date, so as a last resort the first (newest) entry of the
-   Shorts tab wins, then the first of the Videos tab. */
-function choose(all, pick) {
-  if (pick === "mostViewed") return [...all].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
+/* ---------- which videos go into the stack ----------
+   The N newest uploads, then the M most-viewed ones that aren't already
+   in. Newest = publish date; videos read only from the channel tabs carry
+   no date, so as a last resort the tab order (newest first) is used. */
+function pickStack(all, { latest, mostViewed }) {
   const dated = all.filter((v) => v.publishedAt).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-  if (dated.length) return dated[0];
-  const byTab = (t) => all.filter((v) => v.tab === t).sort((a, b) => a.rank - b.rank)[0];
-  return byTab("shorts") || byTab("videos") || all[0];
+  const byTab = ["shorts", "videos"].flatMap((t) => all.filter((v) => v.tab === t && !v.publishedAt).sort((a, b) => a.rank - b.rank));
+  const newest = dated.length ? dated : byTab;
+  const out = newest.slice(0, latest).map((v, i) => ({ ...v, role: "latest", rank: i }));
+  const taken = new Set(out.map((v) => v.id));
+  [...all].sort((a, b) => (b.views || 0) - (a.views || 0))
+    .filter((v) => !taken.has(v.id))
+    .slice(0, mostViewed)
+    .forEach((v, i) => out.push({ ...v, role: "mostViewed", rank: i }));
+  return out;
+}
+
+/* ---------- sharpest thumbnail ----------
+   hqdefault (480x360) is what every video has, but for a vertical Short it
+   holds only a 202px-wide sliver of picture, which is why it looked blurry.
+   Shorts usually have a true portrait thumbnail (oardefault), and most
+   videos a 1280x720 maxresdefault; each candidate is fetched and measured,
+   and the best one that exists wins. */
+function jpegSize(b) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  return null;
+}
+async function bestThumb(id, short) {
+  const names = short
+    ? ["oardefault", "oar2", "maxresdefault", "sddefault", "hqdefault"]
+    : ["maxresdefault", "sddefault", "hqdefault"];
+  const found = [];
+  for (const n of names) {
+    const url = `https://i.ytimg.com/vi/${id}/${n}.jpg`;
+    try {
+      const r = await get(url);
+      if (!r.ok) continue;
+      const size = jpegSize(Buffer.from(await r.arrayBuffer()));
+      if (!size || size.w <= 120) continue;          // 120x90 = YouTube's "no image" placeholder
+      found.push({ url, ...size });
+      // a real portrait thumbnail is exactly what a Short needs: stop looking
+      if (short && size.h > size.w && size.h >= 640) break;
+    } catch {}
+  }
+  if (!found.length) return { url: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, w: 480, h: 360 };
+  const portrait = short && found.find((t) => t.h > t.w);
+  // otherwise: most usable pixels once cropped to the frame's shape
+  const visible = (t) => short ? Math.min(t.w, t.h * 9 / 16) * t.h : t.w * Math.min(t.h, t.w * 9 / 16);
+  return portrait || found.sort((a, b) => visible(b) - visible(a))[0];
 }
 
 async function get(url, opts = {}) {
@@ -99,7 +147,7 @@ async function isShort(id) {
 }
 
 /* ---------- source 1: Data API ---------- */
-async function viaApi({ apiKey, channelId, handle, pick }) {
+async function viaApi({ apiKey, channelId, handle }) {
   const api = (path, params) =>
     get(`https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams({ ...params, key: apiKey })}`)
       .then(async (r) => { if (!r.ok) throw new Error(`${path} ${r.status} ${await r.text()}`); return r.json(); });
@@ -129,11 +177,10 @@ async function viaApi({ apiKey, channelId, handle, pick }) {
                  publishedAt: v.snippet.publishedAt, duration: v.contentDetails.duration });
     }
   }
-  const best = choose(all, pick);
-  if (!best) throw new Error("channel has no public uploads");
+  if (!all.length) throw new Error("channel has no public uploads");
 
   const subs = channel.statistics.hiddenSubscriberCount ? null : Number(channel.statistics.subscriberCount || 0);
-  return { ...best, channelId: channel.id, subscribers: subs, source: "api" };
+  return { all, channelId: channel.id, subscribers: subs, source: "api" };
 }
 
 /* ---------- source 2: keyless RSS ---------- */
@@ -217,7 +264,7 @@ async function viaTabs({ handle }) {
   return out.filter((v) => v.id);
 }
 
-async function viaFeeds({ channelId, handle, pick }) {
+async function viaFeeds({ channelId, handle }) {
   const lists = [];
   if (channelId) {
     const tail = channelId.slice(2);
@@ -250,7 +297,7 @@ async function viaFeeds({ channelId, handle, pick }) {
   const newest = all.filter((v) => v.publishedAt).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   const popular = [...all].sort((a, b) => b.views - a.views);
   log(`candidates: ${all.length}; newest: ${newest.slice(0, 3).map((v) => `${v.id} (${v.publishedAt.slice(0, 10)})`).join(", ") || "no dates"}; most viewed: ${popular.slice(0, 3).map((v) => `${v.id}=${v.views}`).join(", ")}`);
-  return { ...choose(all, pick), channelId, subscribers: null, source: "public" };
+  return { all, channelId, subscribers: null, source: "public" };
 }
 
 /* ---------- last good file ---------- */
@@ -267,46 +314,61 @@ async function lastGood(siteUrl) {
 
 /* ---------- main ---------- */
 const s = await settings();
-log("handle:", s.handle || "(none)", "| channelId:", s.channelId || "(resolve)", "| api key:", s.apiKey ? "yes" : "no", "| pick:", s.pick);
+log("handle:", s.handle || "(none)", "| channelId:", s.channelId || "(resolve)", "| api key:", s.apiKey ? "yes" : "no", `| stack: ${s.latest} latest + ${s.mostViewed} most viewed`);
 
-let top = null;
+let found = null;
 try {
   if (s.apiKey) {
-    try { top = await viaApi(s); }
+    try { found = await viaApi(s); }
     catch (e) { log("Data API failed, trying public sources:", e.message); }
   }
-  if (!top) {
+  if (!found) {
     if (!s.channelId && s.handle) {
       try { s.channelId = await resolveChannelId(s.handle); log("channel id:", s.channelId); }
       catch (e) { log("channel id lookup failed:", e.message); }
     }
-    top = await viaFeeds(s);
+    found = await viaFeeds(s);
   }
 } catch (e) {
   log("lookup failed:", e.message);
 }
 
-if (top) {
-  let short = await isShort(top.id);
-  if (short === null) short = top.tag ? top.tag === "short" : /^PT(\d+S|[0-2]M(\d+S)?|3M0?S?)$/.test(top.duration || "");
+const stack = found ? pickStack(found.all, s) : [];
+if (stack.length) {
+  const videos = [];
+  for (const v of stack) {
+    let short = await isShort(v.id);
+    if (short === null) short = v.tag ? v.tag === "short" : /^PT(\d+S|[0-2]M(\d+S)?|3M0?S?)$/.test(v.duration || "");
+    const thumb = await bestThumb(v.id, short);
+    videos.push({
+      id: v.id,
+      role: v.role,                 // "latest" | "mostViewed"
+      rank: v.rank,                 // position within its role (0 = newest / most viewed)
+      title: v.title,
+      views: v.views,
+      publishedAt: v.publishedAt || null,
+      isShort: !!short,
+      aspect: short ? "9 / 16" : "16 / 9",
+      url: short ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`,
+      thumb: thumb.url, thumbW: thumb.w, thumbH: thumb.h,
+    });
+    log(`${v.role.padEnd(10)} ${v.id} "${v.title}" (${v.views} views, ${v.publishedAt ? v.publishedAt.slice(0, 10) : "no date"}, ${short ? "short" : "landscape"}) thumb ${thumb.url.split("/").pop()} ${thumb.w}x${thumb.h}`);
+  }
   const data = {
-    id: top.id,
-    pick: s.pick,
-    title: top.title,
-    views: top.views,
-    publishedAt: top.publishedAt || null,
-    isShort: !!short,
-    aspect: short ? "9 / 16" : "16 / 9",
-    url: short ? `https://www.youtube.com/shorts/${top.id}` : `https://www.youtube.com/watch?v=${top.id}`,
-    channelId: top.channelId,
+    videos,
+    // the first video's fields at the top level too, for any older page
+    // still cached in a visitor's browser that expects a single video
+    ...videos[0],
+    pick: "latest",
+    channelId: found.channelId,
     handle: s.handle,
-    subscribers: top.subscribers,
-    source: top.source,
+    subscribers: found.subscribers,
+    source: found.source,
     fetchedAt: new Date().toISOString(),
   };
   await mkdir(dirname(OUT), { recursive: true });
   await writeFile(OUT, JSON.stringify(data, null, 2) + "\n");
-  log(`featured (${s.pick}): ${data.id} "${data.title}" (${data.views} views, ${data.publishedAt ? data.publishedAt.slice(0, 10) : "no date"}, ${data.isShort ? "short" : "landscape"}) via ${data.source}`);
+  log(`stack of ${videos.length} written via ${found.source}`);
 } else {
   const prev = await lastGood(s.siteUrl);
   if (prev) {

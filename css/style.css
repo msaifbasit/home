@@ -581,11 +581,35 @@ mark.hl::after {
   70%,100% { box-shadow: 0 0 0 14px rgb(var(--accent-rgb) / 0); }
 }
 
-.creator-media { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.85rem; }
-.yt-frame {
+.creator-media { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.95rem; }
+
+/* ----- The stack: a pile of video cards, like books -----
+   Each card behind the front one is a little smaller and sits a little
+   higher, so its top edge sticks out as a "spine" that shows its label
+   and title. --d is the card's depth (0 = front), set by creator.js. */
+.yt-deck {
+  --peek: 34px;              /* how far each card behind sticks out */
+  --step: 0.06;              /* how much smaller each card behind is */
   position: relative;
   width: min(300px, 100%);
   aspect-ratio: 9 / 16;
+  margin-top: calc(var(--peek) * (var(--n, 1) - 1) + 10px);
+}
+.creator.is-landscape .yt-deck { width: 100%; }
+.yt-card {
+  --s: calc(1 - var(--d, 0) * var(--step));
+  position: absolute; inset: 0;
+  transform-origin: 50% 0;
+  transform: translateY(calc(var(--peek) * var(--d, 0) * -1 - var(--lift, 0px))) scale(var(--s));
+  z-index: calc(10 - var(--d, 0));
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.yt-card:not(.is-front):hover,
+.yt-card:not(.is-front):focus-within { --lift: 6px; }
+
+.yt-frame {
+  position: relative;
+  width: 100%; height: 100%;
   border-radius: 22px;
   overflow: hidden;
   background: linear-gradient(110deg, #111 30%, #1b1b1b 50%, #111 70%) 0 0 / 300% 100%;
@@ -595,52 +619,121 @@ mark.hl::after {
   cursor: pointer;
   transform: translateZ(0);   /* keeps the rounded clip on the iframe in Safari */
 }
+.yt-card.is-front .yt-frame { border-color: rgb(var(--accent-rgb) / 0.35); }
 .yt-frame.is-live { animation: none; background: #000; }
 @keyframes yt-shimmer { to { background-position: -150% 0; } }
-.creator.is-landscape .yt-frame { width: 100%; border-radius: 16px; }
+.creator.is-landscape .yt-frame { border-radius: 16px; }
+
+/* Our own sharp thumbnail. It covers the YouTube player until the video
+   is really playing and again whenever it pauses, which is exactly when
+   YouTube shows its own share / title / "more videos" overlays */
 .yt-poster {
   position: absolute; inset: 0;
+  z-index: 1;
   background: center / cover no-repeat;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.5s ease, filter 0.4s ease;
 }
-.yt-frame.is-live .yt-poster { opacity: 0; }
-/* Taller than the frame: the video fits by width so it still fills the
-   frame exactly, while YouTube's title bar and logo fall outside the clip */
+.yt-frame.is-live:not(.is-paused) .yt-poster { opacity: 0; }
+.yt-card:not(.is-front) .yt-poster { filter: brightness(0.45) saturate(0.8); }
+
+/* Much taller than the card: the video fits by width, so it still fills
+   the card exactly, while YouTube's edge overlays (title bar, share and
+   watch-later buttons, logo, controls) land far outside the clip */
 .yt-iframe {
   position: absolute;
-  left: 0; top: -64px;
-  width: 100%; height: calc(100% + 128px);
+  left: 0; top: -45%;
+  width: 100%; height: 190%;
   border: 0;
   pointer-events: none;   /* taps go to our own controls */
 }
 .yt-shade {
   position: absolute; inset: 0;
+  z-index: 2;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), transparent 20%, transparent 72%, rgba(0, 0, 0, 0.55));
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), transparent 20%, transparent 48%, rgba(0, 0, 0, 0.85));
 }
 .yt-badge {
-  position: absolute; top: 12px;
+  position: absolute; top: 12px; left: 12px;
+  z-index: 3;
   display: inline-flex; align-items: center; gap: 0.4rem;
   padding: 0.28rem 0.62rem;
   border-radius: 999px;
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid rgb(var(--accent-rgb) / 0.45);
   background: rgb(var(--bg-rgb) / 0.62);
   -webkit-backdrop-filter: blur(6px);
           backdrop-filter: blur(6px);
   pointer-events: none;
 }
-.yt-badge { left: 12px; color: var(--accent); border: 1px solid rgb(var(--accent-rgb) / 0.45); }
 .yt-dot {
+  flex: none;
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--accent);
   animation: ytdot 1.8s ease-in-out infinite;
 }
 @keyframes ytdot { 50% { box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 0.25); } }
 
+/* Title of the front video, always readable over the picture; it sits
+   above the bottom row that holds the sound button */
+.yt-card-title {
+  position: absolute; left: 14px; right: 14px; bottom: 74px;
+  z-index: 3;
+  margin: 0;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The spine: the strip of a card behind that sticks out above the pile */
+.yt-spine {
+  position: absolute; top: 0; left: 0; right: 0;
+  z-index: 4;
+  height: calc(var(--peek) / var(--s));
+  display: flex; align-items: center; gap: 0.45rem;
+  padding: 0 0.95rem;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--accent-rgb) / 0.25);
+  background: linear-gradient(180deg, #2b2312, #15130f);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.3s ease, background 0.2s ease;
+}
+.yt-spine:hover, .yt-spine:focus-visible { background: linear-gradient(180deg, #3d3016, #1b1810); outline: none; }
+.yt-spine .yt-dot { width: 6px; height: 6px; }
+.yt-spine-label {
+  flex: none;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.yt-spine-title {
+  min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.yt-card.is-front .yt-spine,
+.yt-deck.is-single .yt-spine { opacity: 0; pointer-events: none; }
+.yt-card:not(.is-front) :is(.yt-badge, .yt-card-title, .yt-play, .yt-mute, .yt-progress) {
+  opacity: 0; pointer-events: none;
+}
+
 .yt-mute, .yt-play {
   position: absolute;
+  z-index: 3;
   display: grid; place-items: center;
   border-radius: 50%;
   border: 1px solid rgb(255 255 255 / 0.2);
@@ -680,26 +773,32 @@ mark.hl::after {
   opacity: 0; pointer-events: none;
 }
 .yt-play svg { fill: currentColor; stroke: none; width: 26px; height: 26px; margin-left: 3px; }
-.yt-frame.is-paused .yt-play { opacity: 1; pointer-events: auto; }
+.yt-card.is-front .yt-frame.is-paused .yt-play { opacity: 1; pointer-events: auto; }
 .yt-play:hover { transform: scale(1.06); }
-.yt-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / 0.14); pointer-events: none; }
+.yt-progress { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / 0.14); pointer-events: none; }
 .yt-progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.25s linear; }
 
 .yt-caption {
   width: min(300px, 100%);
   display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
 }
-.yt-title { flex: 1; min-width: 0; }
 .creator.is-landscape .yt-caption { width: 100%; }
-.yt-title {
-  color: var(--text-dim);
-  font-size: 0.85rem;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.yt-nav { display: flex; align-items: center; gap: 0.3rem; }
+.yt-nav[hidden] { display: none; }
+.yt-nav-btn {
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
+.yt-nav-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+.yt-nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.yt-nav-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.yt-count { min-width: 2.8em; text-align: center; font-size: 0.75rem; color: var(--text-dim); }
 /* Glowing pill so it reads as the obvious next step: a breathing amber
    halo plus a light sweep across it every few seconds */
 .yt-watch {
@@ -1114,7 +1213,7 @@ a.cert-card:hover .cert-ext svg { stroke: var(--accent); }
   .pub-head { flex-direction: column; gap: 0.8rem; }
   .pub-btn { align-self: flex-start; }
   .creator, .creator.is-landscape { grid-template-columns: 1fr; }
-  .yt-frame { width: min(290px, 78vw); }
+  .yt-deck { width: min(290px, 78vw); --peek: 30px; }
   .yt-caption { width: min(290px, 78vw); }
 }
 

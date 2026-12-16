@@ -66,11 +66,11 @@ const CONFIG = {
   },
 
   /* ---------- Content creator (sub-section at the end of About) ----------
-     The video is picked automatically: the GitHub Pages deploy runs
+     The videos are picked automatically: the GitHub Pages deploy runs
      scripts/fetch-youtube.mjs every day and writes assets/youtube.json.
-     youtube.pick chooses which video: "latest" (your newest upload) or
-     "mostViewed" (your all-time most-viewed). Nothing to update here
-     when you post something new.
+     They show as a stack of cards: youtube.latest newest uploads plus
+     youtube.mostViewed all-time most-viewed. Nothing to update here when
+     you post something new.
 
      Wrap words in [[double brackets]] to give them the amber highlight.
      channelId is optional (the deploy resolves it from the handle); set
@@ -87,7 +87,8 @@ const CONFIG = {
     topics: ["AI", "Data", "Tech News", "Education", "PC Life Hacks", "Tips & Tricks"],
     youtube: {
       handle: "SaifMadeSimple",
-      pick: "latest",           // "latest" or "mostViewed"
+      latest: 2,                // newest uploads in the stack
+      mostViewed: 1,            // + most-viewed uploads not already in it
       channelId: "",
       fallbackVideoId: "",
     },

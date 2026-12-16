@@ -7,9 +7,9 @@
 
 // ?v= is a cache-buster: bump it (here and in index.html) when you change these files
 // so returning visitors get the new version instead of a cached copy.
-import CONFIG from "../config.js?v=20261118b";
-import { initChat } from "./chatbot.js?v=20261118b";
-import { initCreator } from "./creator.js?v=20261118b";
+import CONFIG from "../config.js?v=20261216";
+import { initChat } from "./chatbot.js?v=20261216";
+import { initCreator } from "./creator.js?v=20261216";
 
 const $ = (sel) => document.querySelector(sel);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
