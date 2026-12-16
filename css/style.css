@@ -380,8 +380,24 @@ body {
   display: flex; align-items: baseline; gap: 0.7rem;
 }
 .section-title.centered { justify-content: center; }
-/* Marker in front of each section title (style chosen separately) */
+/* Marker in front of each section title: three connected nodes, a tiny
+   piece of the network floating in the background, lighting up in turn */
 .section-mark:empty { display: none; }
+.section-mark { display: inline-flex; flex: none; align-self: center; }
+.section-mark svg { width: 1.05em; height: 1.05em; overflow: visible; }
+.section-mark line { stroke: rgb(var(--accent-rgb) / 0.55); stroke-width: 1.4; }
+.section-mark circle {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-node 1.8s ease-in-out infinite;
+}
+.section-mark circle:nth-of-type(2) { animation-delay: 0.3s; }
+.section-mark circle:nth-of-type(3) { animation-delay: 0.6s; }
+@keyframes mark-node {
+  0%, 60%, 100% { transform: scale(1); opacity: 0.65; }
+  30%           { transform: scale(1.5); opacity: 1; }
+}
 .section-title::after {
   content: "";
   flex: 1;
@@ -1427,6 +1443,7 @@ body.blob-cursor * { cursor: none; }
   .about-photo:hover .photo-frame::after { animation: none; }
   .sw-run, .btn-sub::after, .yt-dot, .yt-frame, .yt-watch, .yt-watch::before, .yt-eq i,
   .creator, .creator::before { animation: none; }
+  .section-mark circle { animation: none; opacity: 1; }
   .creator::before { display: none; }   /* static glow only, no moving light */
   * { transition-duration: 0.01ms !important; }
 }
