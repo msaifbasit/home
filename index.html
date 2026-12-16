@@ -18,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" /></noscript>
 
-  <link rel="stylesheet" href="css/style.css?v=20261216c" />
+  <link rel="stylesheet" href="css/style.css?v=20261216d" />
 
 </head>
 <body>
@@ -162,7 +162,7 @@
   <header class="navbar" id="navbar">
     <nav class="nav-inner container">
       <a href="#home" class="nav-logo" id="nav-logo">&lt;MSB/&gt;</a>
-      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+      <button class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
       <ul class="nav-links" id="nav-links">
@@ -176,6 +176,8 @@
         <li><a href="#" id="nav-resume" class="nav-link nav-resume" target="_blank" rel="noopener">Resume</a></li>
       </ul>
     </nav>
+    <!-- Phone menu: amber blinds drop down behind the big links -->
+    <div class="nav-blinds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   </header>
   <!-- Thin amber bar that fills left→right as the user scrolls the page -->
   <div id="scroll-progress" aria-hidden="true"></div>
@@ -200,7 +202,7 @@
     <!-- ============ ABOUT ============ -->
     <section id="about" class="section">
       <div class="container">
-        <h2 class="section-title reveal"><span class="mono section-index">01.</span> <span id="about-heading">About Me</span></h2>
+        <h2 class="section-title reveal"><span class="section-mark" aria-hidden="true"></span><span id="about-heading">About Me</span></h2>
         <div class="about-grid">
           <div class="about-photo reveal tilt-card">
             <div class="photo-frame">
@@ -218,7 +220,7 @@
     <!-- ============ SKILLS ============ -->
     <section id="skills" class="section">
       <div class="container">
-        <h2 class="section-title reveal"><span class="mono section-index">02.</span> <span id="skills-heading">Skills</span></h2>
+        <h2 class="section-title reveal"><span class="section-mark" aria-hidden="true"></span><span id="skills-heading">Skills</span></h2>
         <div class="tech-grid" id="tech-skills"></div>
         <h3 class="subsection-title reveal" id="soft-heading">Professional Skills</h3>
         <div class="soft-skills reveal" id="soft-skills"></div>
@@ -228,7 +230,7 @@
     <!-- ============ PROJECTS ============ -->
     <section id="projects" class="section">
       <div class="container">
-        <h2 class="section-title reveal"><span class="mono section-index">03.</span> <span id="projects-heading">Projects</span></h2>
+        <h2 class="section-title reveal"><span class="section-mark" aria-hidden="true"></span><span id="projects-heading">Projects</span></h2>
       </div>
       <!-- Full-bleed: track extends past the column so cards loop edge-to-edge -->
       <div class="projects-viewport" id="projects-viewport">
@@ -244,7 +246,7 @@
     <!-- ============ PUBLICATIONS ============ -->
     <section id="publications" class="section">
       <div class="container">
-        <h2 class="section-title reveal"><span class="mono section-index">04.</span> <span id="publications-heading">Publications</span></h2>
+        <h2 class="section-title reveal"><span class="section-mark" aria-hidden="true"></span><span id="publications-heading">Publications</span></h2>
         <div class="pub-list" id="publications-list"></div>
       </div>
     </section>
@@ -252,7 +254,7 @@
     <!-- ============ CERTIFICATIONS ============ -->
     <section id="certifications" class="section">
       <div class="container">
-        <h2 class="section-title reveal"><span class="mono section-index">05.</span> <span id="certifications-heading">Certifications</span></h2>
+        <h2 class="section-title reveal"><span class="section-mark" aria-hidden="true"></span><span id="certifications-heading">Certifications</span></h2>
         <div class="cert-grid" id="certifications-grid"></div>
       </div>
     </section>
@@ -260,7 +262,7 @@
     <!-- ============ CONTACT ============ -->
     <section id="contact" class="section">
       <div class="container contact-inner">
-        <h2 class="section-title centered reveal"><span class="mono section-index">06.</span> <span id="contact-heading">Get In Touch</span></h2>
+        <h2 class="section-title centered reveal"><span class="section-mark" aria-hidden="true"></span><span id="contact-heading">Get In Touch</span></h2>
         <p class="contact-blurb reveal" id="contact-blurb"></p>
         <a href="#" class="btn btn-solid btn-lg reveal" id="contact-email">Say Hello</a>
         <div class="socials reveal" id="contact-socials"></div>
@@ -273,6 +275,6 @@
     <p class="mono" id="footer-text"></p>
   </footer>
 
-  <script type="module" src="js/main.js?v=20261216c"></script>
+  <script type="module" src="js/main.js?v=20261216d"></script>
 </body>
 </html>

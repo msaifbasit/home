@@ -7,9 +7,9 @@
 
 // ?v= is a cache-buster: bump it (here and in index.html) when you change these files
 // so returning visitors get the new version instead of a cached copy.
-import CONFIG from "../config.js?v=20261216c";
-import { initChat } from "./chatbot.js?v=20261216c";
-import { initCreator } from "./creator.js?v=20261216c";
+import CONFIG from "../config.js?v=20261216d";
+import { initChat } from "./chatbot.js?v=20261216d";
+import { initCreator } from "./creator.js?v=20261216d";
 
 const $ = (sel) => document.querySelector(sel);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -474,18 +474,52 @@ function initNav() {
     navbar.classList.toggle("scrolled", window.scrollY > 30);
   }, { passive: true });
 
-  toggle.addEventListener("click", () => {
-    const open = links.classList.toggle("open");
+  // Phone: shutter menu. Opening drops the blinds left to right, then the
+  // links rise one after another; closing drops the links first, then
+  // rolls the blinds back up from the right.
+  const blinds = [...navbar.querySelectorAll(".nav-blinds i")];
+  const items = [...links.querySelectorAll(".nav-link")];
+  const setMenu = (open) => {
+    links.classList.toggle("open", open);
     toggle.classList.toggle("open", open);
+    navbar.classList.toggle("nav-open", open);
     toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    blinds.forEach((b, i) =>
+      b.style.setProperty("--d", `${open ? i * 0.05 : 0.2 + (blinds.length - 1 - i) * 0.05}s`));
+    items.forEach((a, i) =>
+      a.style.setProperty("--d", `${open ? 0.3 + i * 0.05 : (items.length - 1 - i) * 0.02}s`));
+    document.documentElement.style.overflow = open ? "hidden" : "";
+    document.documentElement.classList.toggle("menu-open", open);
+  };
+  toggle.addEventListener("click", () => setMenu(!links.classList.contains("open")));
+  links.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && links.classList.contains("open")) setMenu(false);
   });
-  links.querySelectorAll("a").forEach((a) =>
-    a.addEventListener("click", () => {
-      links.classList.remove("open");
-      toggle.classList.remove("open");
-      toggle.setAttribute("aria-expanded", "false");
-    })
-  );
+
+  // Desktop: magnetic dock. Words near the cursor swell and lean towards
+  // it; their neighbours swell a little less. Mouse only, and not for
+  // people who prefer reduced motion.
+  const dockMQ = window.matchMedia("(min-width: 861px) and (hover: hover) and (pointer: fine)");
+  const dockItems = items.filter((a) => !a.classList.contains("nav-resume"));
+  const resetDock = () => dockItems.forEach((a) => { a.style.transform = ""; a.style.paddingInline = ""; });
+  links.addEventListener("mousemove", (e) => {
+    if (!dockMQ.matches || prefersReducedMotion) return;
+    dockItems.forEach((a) => {
+      const r = a.getBoundingClientRect();
+      const d = e.clientX - (r.left + r.width / 2);
+      const k = Math.max(0, 1 - Math.abs(d) / 130);
+      // the word grows, and its padding grows with it so it never runs into
+      // its neighbours: the dock widens, the way the Mac dock does
+      a.style.transform = `translate(${(d * 0.05 * k).toFixed(1)}px, ${(3 * k).toFixed(1)}px) scale(${(1 + 0.24 * k).toFixed(3)})`;
+      a.style.paddingInline = `${(9 + 10 * k).toFixed(1)}px`;
+    });
+  });
+  links.addEventListener("mouseleave", resetDock);
+  // never carry a dock transform into the phone menu, and close the phone
+  // menu if the window grows back to desktop size
+  dockMQ.addEventListener?.("change", () => { resetDock(); setMenu(false); });
 
   // Scroll-spy: highlight the nav link of the section in view
   const sections = document.querySelectorAll("main section[id]");
