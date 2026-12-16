@@ -19,8 +19,6 @@ const ICONS = {
   muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m23 9-6 6M17 9l6 6"/></svg>',
   sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5L7 4.5Z"/></svg>',
-  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
-  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
   ext: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>',
 };
 
@@ -215,13 +213,12 @@ export function initCreator(CONFIG, { socialIcons = {}, reduceMotion = false } =
       </div>
     </div>
     <figure class="creator-media">
-      <div class="yt-deck" id="yt-deck" role="group" aria-label="Videos from Saif Made Simple"></div>
+      <div class="yt-fan" id="yt-fan" role="group" aria-label="Videos from Saif Made Simple">
+        <div class="yt-beam" aria-hidden="true"></div>
+        <div class="yt-floor" aria-hidden="true"></div>
+      </div>
       <figcaption class="yt-caption">
-        <div class="yt-nav" hidden>
-          <button type="button" class="yt-nav-btn" data-step="-1" aria-label="Previous video">${ICONS.prev}</button>
-          <span class="yt-count mono" aria-live="polite"></span>
-          <button type="button" class="yt-nav-btn" data-step="1" aria-label="Next video">${ICONS.next}</button>
-        </div>
+        <p class="yt-hint mono">Tap a video to watch it, or its speaker to hear it</p>
         <a class="yt-watch mono" target="_blank" rel="noopener" href="https://www.youtube.com/@${esc(handle)}">Watch on YouTube ${ICONS.ext}</a>
       </figcaption>
     </figure>`;
@@ -231,153 +228,142 @@ export function initCreator(CONFIG, { socialIcons = {}, reduceMotion = false } =
   const media = root.querySelector(".creator-media");
   loadVideos({ ...yt, handle }).then((videos) => {
     if (!videos.length) { root.classList.add("no-video"); media.remove(); return; }
-    setupStack(root, videos, reduceMotion);
+    root.classList.add("has-fan");
+    setupFan(root, videos, reduceMotion);
   });
 }
 
-/* ---------- The stack ----------
-   Cards are laid like a pile of books: the front card shows its video,
-   and each card behind it sticks out above as a "spine" carrying its
-   label and title, so every title is readable at a glance. Tap a spine
-   (or use the arrows) to bring that video to the front. */
-function setupStack(root, videos, reduceMotion) {
-  const deck = root.querySelector("#yt-deck");
-  const nav = root.querySelector(".yt-nav");
-  const count = root.querySelector(".yt-count");
+/* ---------- The fan ----------
+   Three cards fanned out like a hand of cards, all playing on mute.
+     · unmute one  → it swings to centre stage with sound, the others stop
+     · tap one     → it swings to centre stage and plays, the others stop
+     · tap it again → pause / resume
+     · mute it again → back to the fan, all three playing on mute
+   The chosen card gets a spotlight beam, a glowing floor, a "Now playing"
+   tag, sound waves from its speaker and equalizer bars. */
+function setupFan(root, videos, reduceMotion) {
+  const stage = root.querySelector("#yt-fan");
   const watch = root.querySelector(".yt-watch");
   const n = videos.length;
 
-  // One shape for the whole stack: vertical if any of them is a Short
-  const landscape = videos.every((v) => v.isShort === false);
-  root.classList.toggle("is-landscape", landscape);
-  deck.style.setProperty("--n", n);
-  deck.style.aspectRatio = landscape ? "16 / 9" : "9 / 16";
-  deck.classList.toggle("is-single", n === 1);
-
-  deck.innerHTML = videos.map((v, i) => {
+  stage.insertAdjacentHTML("beforeend", videos.map((v, i) => {
     const label = labelFor(v, videos);
     const thumb = v.thumb || (v.id ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : "");
     return `
       <article class="yt-card" data-i="${i}">
-        <div class="yt-frame">
+        <div class="yt-frame" role="button" tabindex="0" aria-label="Play: ${esc(v.title || label)}">
           <div class="yt-poster" aria-hidden="true"${thumb ? ` style="background-image:url('${esc(thumb)}')"` : ""}></div>
           <div class="yt-shade" aria-hidden="true"></div>
           <span class="yt-badge mono"><i class="yt-dot"></i>${esc(label)}</span>
+          <span class="yt-live mono" aria-hidden="true">Now playing</span>
           <p class="yt-card-title">${esc(v.title || "")}</p>
-          <button type="button" class="yt-play" aria-label="Play video">${ICONS.play}</button>
-          <button type="button" class="yt-mute" aria-pressed="false" aria-label="Unmute video">${ICONS.muted}</button>
+          <div class="yt-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <span class="yt-play" aria-hidden="true">${ICONS.play}</span>
           <div class="yt-progress" aria-hidden="true"><i></i></div>
-          <button type="button" class="yt-spine" tabindex="-1" aria-label="Play ${esc(label)}: ${esc(v.title || "video")}">
-            <i class="yt-dot"></i><span class="yt-spine-label mono">${esc(label)}</span><span class="yt-spine-title">${esc(v.title || "")}</span>
-          </button>
         </div>
+        <span class="yt-waves" aria-hidden="true"></span>
+        <button type="button" class="yt-mute" aria-pressed="false" aria-label="Unmute ${esc(v.title || "video")}">${ICONS.muted}</button>
       </article>`;
-  }).join("");
+  }).join(""));
 
-  const cards = [...deck.querySelectorAll(".yt-card")];
-  let order = videos.map((_, i) => i);      // order[0] is the front card
-  let player = null;
-  let muted = true;
-  let userPaused = !!reduceMotion;           // reduced motion: nothing starts on its own
+  const cards = [...stage.querySelectorAll(".yt-card")];
+  const frames = cards.map((c) => c.querySelector(".yt-frame"));
+  const players = videos.map(() => null);
+  // what each video should be doing (the visitor's intent), apart from
+  // whether it is on screen right now
+  const st = videos.map(() => ({ play: !reduceMotion, mute: true }));
+  let focus = null;
   let inView = false;
+  let mounted = false;
+  const allowed = videos.map(() => !!reduceMotion);   // may this player load yet?
 
-  const front = () => cards[order[0]];
-  const frontFrame = () => front().querySelector(".yt-frame");
+  // The newest video sits in the middle of the fan; the chosen one always does
+  function slots() {
+    const middle = focus ?? 0;
+    const rest = cards.map((_, i) => i).filter((i) => i !== middle);
+    const out = [];
+    out[middle] = 1;
+    rest.forEach((i, k) => { out[i] = n === 2 ? 2 * k : k === 0 ? 0 : 2; });
+    return out;
+  }
 
-  function layout() {
-    order.forEach((cardIdx, depth) => {
-      const c = cards[cardIdx];
-      c.style.setProperty("--d", depth);
-      c.classList.toggle("is-front", depth === 0);
-      c.querySelector(".yt-spine").tabIndex = depth === 0 ? -1 : 0;
+  function mount(i) {
+    if (players[i]) return;
+    players[i] = mountPlayer(frames[i], videos[i], { muted: st[i].mute });
+  }
+
+  function apply() {
+    const sl = slots();
+    cards.forEach((el, i) => {
+      const c = st[i];
+      el.style.setProperty("--slot", sl[i]);
+      el.classList.toggle("is-left", sl[i] === 0);
+      el.classList.toggle("is-right", sl[i] === 2);
+      el.classList.toggle("focus", focus === i);
+      el.classList.toggle("dim", focus !== null && focus !== i);
+      el.classList.toggle("playing", c.play);
+      el.classList.toggle("unmuted", !c.mute);
+      frames[i].setAttribute("aria-label", `${c.play && focus === i ? "Pause" : "Play"}: ${videos[i].title || "video"}`);
+      const m = el.querySelector(".yt-mute");
+      m.innerHTML = c.mute ? ICONS.muted : ICONS.sound;
+      m.setAttribute("aria-label", `${c.mute ? "Unmute" : "Mute"} ${videos[i].title || "video"}`);
+      m.setAttribute("aria-pressed", String(!c.mute));
+
+      if (c.play && inView && !players[i] && allowed[i]) mount(i);
+      const p = players[i];
+      if (p) {
+        if (p.state.muted !== c.mute) p.setMuted(c.mute);
+        if (c.play && inView && !document.hidden) p.play(); else p.pause();
+      }
+      // the play icon shows only when the visitor (not scrolling) stopped it
+      frames[i].classList.toggle("is-paused", !c.play);
     });
-    const v = videos[order[0]];
-    watch.href = v.url || watch.href;
-    count.textContent = `${order[0] + 1} / ${n}`;
-    const f = frontFrame();
-    const m = f.querySelector(".yt-mute");
-    m.innerHTML = muted ? ICONS.muted : ICONS.sound;
-    m.setAttribute("aria-label", muted ? "Unmute video" : "Mute video");
-    m.setAttribute("aria-pressed", String(!muted));
-    f.classList.toggle("is-unmuted", !muted);
-    f.classList.toggle("is-paused", userPaused);
+    stage.classList.toggle("has-focus", focus !== null);
+    const v = videos[focus ?? 0];
+    if (v?.url) watch.href = v.url;
   }
 
-  function start() {
-    if (player) return;
-    player = mountPlayer(frontFrame(), videos[order[0]], { muted });
-    frontFrame().classList.remove("is-paused");
-  }
-  function stop() {
-    if (player) { player.destroy(); player = null; }
-  }
-
-  function bringToFront(cardIdx) {
-    if (order[0] === cardIdx) return;
-    stop();
-    order = [cardIdx, ...order.filter((x) => x !== cardIdx)];
-    userPaused = false;               // picking a video means "play this"
-    layout();
-    // let the card travel to the front before its video starts
-    setTimeout(() => { if (inView) start(); }, reduceMotion ? 0 : 420);
-  }
-  function step(dir) {
-    const pos = (order[0] + dir + n) % n;
-    bringToFront(pos);
-  }
-
-  cards.forEach((c, i) => {
-    const f = c.querySelector(".yt-frame");
-    c.querySelector(".yt-spine").addEventListener("click", (e) => { e.stopPropagation(); bringToFront(i); });
-
-    // Front card: tap to play / pause; back card: tap brings it forward
-    f.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (order[0] !== i) { bringToFront(i); return; }
-      if (!player) { userPaused = false; start(); return; }
-      player.state.playing ? player.pause() : player.play();
-      userPaused = !player.state.playing;
+  const ambient = () => { st.forEach((c) => { c.play = !reduceMotion; c.mute = true; }); focus = null; apply(); };
+  const choose = (i, sound) => {
+    st.forEach((c, j) => {
+      c.play = j === i;
+      c.mute = j === i ? (sound === undefined ? c.mute : !sound) : true;
     });
-    c.querySelector(".yt-play").addEventListener("click", (e) => {
-      e.stopPropagation();
-      userPaused = false;
-      if (!player) start(); else player.play();
+    focus = i;
+    apply();
+  };
+
+  cards.forEach((el, i) => {
+    const tap = () => {
+      if (focus === i) { st[i].play = !st[i].play; apply(); }
+      else choose(i);
+    };
+    frames[i].addEventListener("click", tap);
+    frames[i].addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); }
     });
-    c.querySelector(".yt-mute").addEventListener("click", (e) => {
+    el.querySelector(".yt-mute").addEventListener("click", (e) => {
       e.stopPropagation();
-      muted = !muted;
-      if (!player) { userPaused = false; start(); }
-      else player.setMuted(muted);
-      if (!muted && !player.state.playing) { player.play(); userPaused = false; }
-      layout();
+      if (st[i].mute) choose(i, true);
+      else ambient();
     });
   });
 
-  if (n > 1) {
-    nav.hidden = false;
-    nav.querySelectorAll("[data-step]").forEach((b) =>
-      b.addEventListener("click", () => step(Number(b.dataset.step))));
-  }
+  apply();
 
-  layout();
-
-  const io = new IntersectionObserver((entries) => {
+  // All three start together the first time the fan comes into view
+  // (a little staggered so three players don't load in the same instant),
+  // and pause whenever it scrolls away or the tab is hidden.
+  const fanIO = new IntersectionObserver((entries) => {
     for (const en of entries) {
       inView = en.isIntersecting;
-      if (inView) {
-        if (userPaused) continue;
-        if (!player) start(); else player.play();
-      } else if (player && player.state.playing) {
-        player.pause();
-        frontFrame().classList.remove("is-paused");   // paused by scrolling, not by the visitor
+      if (inView && !mounted && !reduceMotion) {
+        mounted = true;
+        videos.forEach((_, i) => setTimeout(() => { allowed[i] = true; apply(); }, i * 350));
       }
+      apply();
     }
-  }, { threshold: 0.35 });
-  io.observe(deck);
-
-  document.addEventListener("visibilitychange", () => {
-    if (!player) return;
-    if (document.hidden) player.pause();
-    else if (!userPaused && inView) player.play();
-  });
+  }, { threshold: 0.25 });
+  fanIO.observe(stage);
+  document.addEventListener("visibilitychange", apply);
 }
