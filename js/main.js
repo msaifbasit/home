@@ -7,9 +7,9 @@
 
 // ?v= is a cache-buster: bump it (here and in index.html) when you change these files
 // so returning visitors get the new version instead of a cached copy.
-import CONFIG from "../config.js?v=20261216g";
-import { initChat } from "./chatbot.js?v=20261216g";
-import { initCreator } from "./creator.js?v=20261216g";
+import CONFIG from "../config.js?v=20261216h";
+import { initChat } from "./chatbot.js?v=20261216h";
+import { initCreator } from "./creator.js?v=20261216h";
 
 const $ = (sel) => document.querySelector(sel);
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -498,28 +498,32 @@ function initNav() {
     if (e.key === "Escape" && links.classList.contains("open")) setMenu(false);
   });
 
-  // Desktop: magnetic dock. Words near the cursor swell and lean towards
-  // it; their neighbours swell a little less. Mouse only, and not for
-  // people who prefer reduced motion.
-  const dockMQ = window.matchMedia("(min-width: 861px) and (hover: hover) and (pointer: fine)");
-  const dockItems = items.filter((a) => !a.classList.contains("nav-resume"));
-  const resetDock = () => dockItems.forEach((a) => { a.style.transform = ""; a.style.paddingInline = ""; });
-  links.addEventListener("mousemove", (e) => {
-    if (!dockMQ.matches || prefersReducedMotion) return;
-    dockItems.forEach((a) => {
-      const r = a.getBoundingClientRect();
-      const d = e.clientX - (r.left + r.width / 2);
-      const k = Math.max(0, 1 - Math.abs(d) / 130);
-      // the word grows, and its padding grows with it so it never runs into
-      // its neighbours: the dock widens, the way the Mac dock does
-      a.style.transform = `translate(${(d * 0.05 * k).toFixed(1)}px, ${(3 * k).toFixed(1)}px) scale(${(1 + 0.24 * k).toFixed(3)})`;
-      a.style.paddingInline = `${(9 + 10 * k).toFixed(1)}px`;
-    });
+  // Desktop: decoding terminal. Hovering a link scrambles its letters into
+  // code symbols that decode left to right back into the word; the prompt
+  // prints the section you're in the same way. Skipped for reduced motion.
+  const termMQ = window.matchMedia("(min-width: 861px)");
+  const GLYPHS = "<>/_\\|[]{}#*+=01$%";
+  const decode = (el, word) => {
+    cancelAnimationFrame(el._decode);
+    if (prefersReducedMotion) { el.textContent = word; return; }
+    const t0 = performance.now(), dur = 380;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur);
+      const shown = Math.floor(k * word.length);
+      el.textContent = word.slice(0, shown) +
+        [...word.slice(shown)].map((ch) => (ch === " " ? " " : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join("");
+      if (k < 1) el._decode = requestAnimationFrame(step);
+    };
+    el._decode = requestAnimationFrame(step);
+  };
+  items.forEach((a) => {
+    a.dataset.word = a.textContent;
+    a.addEventListener("mouseenter", () => { if (termMQ.matches) decode(a, a.dataset.word); });
   });
-  links.addEventListener("mouseleave", resetDock);
-  // never carry a dock transform into the phone menu, and close the phone
-  // menu if the window grows back to desktop size
-  dockMQ.addEventListener?.("change", () => { resetDock(); setMenu(false); });
+  const path = navbar.querySelector(".nav-path");
+  const setPath = (id) => { if (path && path.dataset.id !== id) { path.dataset.id = id; decode(path, id); } };
+  // close the phone menu if the window grows back to desktop size
+  termMQ.addEventListener?.("change", () => setMenu(false));
 
   // Scroll-spy: highlight the nav link of the section in view
   const sections = document.querySelectorAll("main section[id]");
@@ -533,6 +537,7 @@ function initNav() {
         if (!e.isIntersecting) return;
         document.querySelectorAll(".nav-link.active").forEach((el) => el.classList.remove("active"));
         navById[e.target.id]?.classList.add("active");
+        setPath(e.target.id);
       }),
     { rootMargin: "-45% 0px -50% 0px" }
   );

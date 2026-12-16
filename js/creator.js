@@ -219,7 +219,7 @@ export function initCreator(CONFIG, { socialIcons = {}, reduceMotion = false } =
         <div class="yt-floor" aria-hidden="true"></div>
       </div>
       <figcaption class="yt-caption">
-        <p class="yt-hint mono">Tap a video to watch it, or its speaker to hear it</p>
+        <p class="yt-hint mono">Tap a video to play it with sound</p>
         <a class="yt-watch mono" target="_blank" rel="noopener" href="https://www.youtube.com/@${esc(handle)}">Watch on YouTube ${ICONS.ext}</a>
       </figcaption>
     </figure>`;
@@ -236,11 +236,13 @@ export function initCreator(CONFIG, { socialIcons = {}, reduceMotion = false } =
 }
 
 /* ---------- The fan ----------
-   Three cards fanned out like a hand of cards, all playing on mute.
-     · unmute one  → it swings to centre stage with sound, the others stop
-     · tap one     → it swings to centre stage and plays, the others stop
+   Three cards fanned out like a hand of cards. Nothing plays (or even
+   loads) until a visitor picks a video, which keeps the page light:
+     · tap one      → it swings to centre stage and plays with sound,
+                      any other video stops
      · tap it again → pause / resume
-     · mute it again → back to the fan, all three playing on mute
+     · its speaker  → mute / unmute
+     · scroll away  → pause
    The chosen card gets a spotlight beam, a glowing floor, a "Now playing"
    tag, sound waves from its speaker and equalizer bars. */
 function setupFan(root, videos, reduceMotion) {
@@ -272,12 +274,10 @@ function setupFan(root, videos, reduceMotion) {
   const frames = cards.map((c) => c.querySelector(".yt-frame"));
   const players = videos.map(() => null);
   // what each video should be doing (the visitor's intent), apart from
-  // whether it is on screen right now
-  const st = videos.map(() => ({ play: !reduceMotion, mute: true }));
+  // whether it is on screen right now. At rest: nothing plays.
+  const st = videos.map(() => ({ play: false, mute: true }));
   let focus = null;
   let inView = false;
-  let mounted = false;
-  const allowed = videos.map(() => !!reduceMotion);   // may this player load yet?
 
   // The newest video sits in the middle of the fan; the chosen one always does
   function slots() {
@@ -311,7 +311,8 @@ function setupFan(root, videos, reduceMotion) {
       m.setAttribute("aria-label", `${c.mute ? "Unmute" : "Mute"} ${videos[i].title || "video"}`);
       m.setAttribute("aria-pressed", String(!c.mute));
 
-      if (c.play && inView && !players[i] && allowed[i]) mount(i);
+      // a player is only created the first time its video is picked
+      if (c.play && inView && !players[i]) mount(i);
       const p = players[i];
       if (p) {
         if (p.state.muted !== c.mute) p.setMuted(c.mute);
@@ -325,11 +326,12 @@ function setupFan(root, videos, reduceMotion) {
     if (v?.url) watch.href = v.url;
   }
 
-  const ambient = () => { st.forEach((c) => { c.play = !reduceMotion; c.mute = true; }); focus = null; apply(); };
-  const choose = (i, sound) => {
+  // Picking a video plays it with sound: the tap itself is what lets the
+  // browser start audio, so nobody has to hunt for the speaker button
+  const choose = (i) => {
     st.forEach((c, j) => {
       c.play = j === i;
-      c.mute = j === i ? (sound === undefined ? c.mute : !sound) : true;
+      c.mute = j !== i;
     });
     focus = i;
     apply();
@@ -346,25 +348,19 @@ function setupFan(root, videos, reduceMotion) {
     });
     el.querySelector(".yt-mute").addEventListener("click", (e) => {
       e.stopPropagation();
-      if (st[i].mute) choose(i, true);
-      else ambient();
+      if (focus !== i) { choose(i); return; }
+      st[i].mute = !st[i].mute;
+      if (!st[i].mute) st[i].play = true;   // unmuting a paused video resumes it
+      apply();
     });
   });
 
   apply();
 
-  // All three start together the first time the fan comes into view
-  // (a little staggered so three players don't load in the same instant),
-  // and pause whenever it scrolls away or the tab is hidden.
+  // The chosen video pauses whenever the fan scrolls away or the tab is
+  // hidden, and carries on when it comes back
   const fanIO = new IntersectionObserver((entries) => {
-    for (const en of entries) {
-      inView = en.isIntersecting;
-      if (inView && !mounted && !reduceMotion) {
-        mounted = true;
-        videos.forEach((_, i) => setTimeout(() => { allowed[i] = true; apply(); }, i * 350));
-      }
-      apply();
-    }
+    for (const en of entries) { inView = en.isIntersecting; apply(); }
   }, { threshold: 0.25 });
   fanIO.observe(stage);
   document.addEventListener("visibilitychange", apply);

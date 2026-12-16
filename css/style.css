@@ -176,49 +176,64 @@ body {
   text-decoration: none;
   letter-spacing: 0.5px;
 }
-/* Desktop: the links sit in a floating dock. As the cursor moves along
-   it, the nearest words swell and lean towards it (initNav sets their
-   transform), and a glowing dot marks the section you're in. */
+/* Desktop: a command line. The prompt prints the path of the section
+   you're in, with a blinking cursor; hovering a link scrambles it into
+   code symbols that decode back into the word (initNav); the current
+   section sits in [brackets]. */
+.nav-prompt {
+  margin: 0 auto 0 1.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.nav-prompt b { color: var(--accent); font-weight: 600; }
+.nav-caret {
+  display: inline-block;
+  width: 0.5em; height: 1em;
+  margin-left: 0.15em;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: nav-blink 1s steps(2) infinite;
+}
+@keyframes nav-blink { 50% { opacity: 0; } }
 .nav-links {
   display: flex; align-items: center; gap: 0.1rem;
   list-style: none;
-  padding: 5px 6px 5px 8px;
-  border-radius: 16px;
-  background: rgb(20 20 20 / 0.72);
-  border: 1px solid var(--card-border);
 }
 .nav-link {
   display: inline-block;
-  padding: 6px 9px;
+  padding: 6px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  text-transform: lowercase;
+  white-space: pre;
   color: var(--text-dim);
   text-decoration: none;
-  font-size: 0.93rem;
-  font-weight: 500;
   position: relative;
-  transform-origin: 50% 0;
-  transition: transform 0.18s ease-out, padding 0.18s ease-out, color 0.25s ease;
+  transition: color 0.2s ease;
 }
-.nav-link::after {
-  content: "";
-  position: absolute; left: 50%; bottom: -3px;
-  width: 5px; height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
-  opacity: 0;
-  transform: scale(0);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-.nav-link:hover, .nav-link.active { color: var(--text); }
-.nav-link.active::after { opacity: 1; transform: none; }
+/* brackets always take their space, so nothing shifts when the current
+   section changes; they just light up */
+.nav-link::before { content: "["; color: transparent; transition: color 0.2s ease; }
+.nav-link::after  { content: "]"; color: transparent; transition: color 0.2s ease; }
+.nav-link:hover { color: var(--text); }
+.nav-link.active { color: var(--accent); }
+.nav-link.active::before, .nav-link.active::after { color: var(--accent); }
 .nav-resume {
-  margin-left: 0.35rem;
+  margin-left: 0.5rem;
   border: 1px solid var(--accent);
   color: var(--accent);
-  padding: 0.42rem 1rem;
-  border-radius: 10px;
+  padding: 0.38rem 0.9rem;
+  border-radius: 8px;
   transition: background 0.25s ease, color 0.25s ease;
+}
+.nav-resume::before, .nav-resume::after { content: none; }
+/* narrower desktops: shorter prompt, then none */
+@media (max-width: 1299px) { .nav-prompt b, .nav-colon { display: none; } }
+@media (max-width: 1099px) {
+  .nav-prompt { display: none; }
+  .nav-link { font-size: 0.78rem; padding: 6px 4px; }
 }
 /* Phone menu blinds: only used below 860px */
 .nav-blinds { display: none; }
@@ -511,6 +526,7 @@ body {
   border-top: 3px solid var(--accent);
   border-radius: calc(var(--radius) + 4px);
   isolation: isolate;   /* lets the highlight sit between card and text */
+  overflow-x: clip;     /* the border streak must not poke past the card at corners */
   /* sharp neon edge: a crisp 1px line, a tight glow, then a wide halo */
   /* Steady, not animated: animating a glow on a card this big repaints
      it every frame and made the cursor stutter here. The travelling
@@ -816,7 +832,7 @@ mark.hl::after {
   background: rgb(var(--bg-rgb) / 0.7);
   color: var(--text);
   cursor: pointer;
-  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, opacity 0.3s ease;
 }
 .yt-mute:hover { transform: scale(1.08); }
 .yt-mute:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -846,13 +862,16 @@ mark.hl::after {
   border: 1px solid rgb(255 255 255 / 0.25);
   background: rgb(246 245 242 / 0.14);
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.25s ease, transform 0.25s ease;
   pointer-events: none;
 }
 .yt-play svg { width: 20px; height: 20px; fill: #fff; margin-left: 3px; }
-.yt-frame.is-paused .yt-play { opacity: 1; }
-.yt-card.focus .yt-frame.is-paused .yt-play { background: var(--accent); border-color: var(--accent); }
-.yt-card.focus .yt-frame.is-paused .yt-play svg { fill: var(--bg); }
+/* Every waiting video shows an amber play button: nothing plays until tapped */
+.yt-frame.is-paused .yt-play { opacity: 1; background: var(--accent); border-color: var(--accent); box-shadow: 0 6px 24px rgb(var(--accent-rgb) / 0.45); }
+.yt-frame.is-paused .yt-play svg { fill: var(--bg); }
+.yt-card:not(.focus) .yt-frame:hover .yt-play { transform: scale(1.08); }
+/* the speaker only matters once a video is playing */
+.yt-card:not(.focus) :is(.yt-mute, .yt-waves) { opacity: 0; pointer-events: none; }
 .yt-progress { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / 0.14); pointer-events: none; }
 .yt-progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.25s linear; }
 
@@ -1324,7 +1343,8 @@ a.cert-card:hover .cert-ext svg { stroke: var(--accent); }
   .nav-links.open .nav-link { transform: none; }
   .nav-link:hover, .nav-link.active { color: #0a0a0a; }
   .nav-link.active { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 7px; }
-  .nav-link::after { display: none; }
+  .nav-link::before, .nav-link::after { content: none; }
+  .nav-link { text-transform: none; white-space: normal; }
   .nav-links .nav-resume {
     margin: 1.4rem 0 0;
     padding: 0.7rem 1.5rem;
